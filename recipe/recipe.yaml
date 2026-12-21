@@ -1,41 +1,54 @@
 schema_version: 1
 
 context:
-  version: "1.0.0"
+  version: "1.1.0"
 
 package:
   name: numpy-financial
   version: ${{ version }}
 
 source:
-  url: https://files.pythonhosted.org/packages/source/n/numpy-financial/numpy-financial-${{ version }}.tar.gz
-  sha256: f84341bc62b2485d5604a73d5fac7e91975b4b9cd5f4a5a9cf608902ea00cb40
+  url: https://files.pythonhosted.org/packages/source/n/numpy-financial/numpy_financial-${{ version }}.tar.gz
+  sha256: 45d45578473ff1bc5cebd586c42f7d0821ac5d7d7cd87f7289a58d0a6c9ad71c
 
 build:
-  number: 1
-  noarch: python
-  script: ${{ PYTHON }} -m pip install . -vv
+  number: 0
+  skip: match(python, "<3.13")
+  script:
+    - if: unix
+      then: ${{ PYTHON }} -m pip install . -vv -Cbuilddir=builddir -Csetup-args=${MESON_ARGS// / -Csetup-args=}
+      else: ${{ PYTHON }} -m pip install . -vv -Cbuilddir=builddir
 
 requirements:
+  build:
+    - if: build_platform != target_platform
+      then:
+        - python
+        - cross-python_${{ target_platform }}
+        - cython >=3.0.9
+        - numpy
+    - ${{ compiler('c') }}
+    - ${{ stdlib('c') }}
   host:
+    - python
     - pip
-    - python ${{ python_min }}.*
+    - meson-python >=0.15.0
+    - meson >=1.4.0
+    - cython >=3.0.9
+    - numpy
   run:
-    - numpy >=1.15
-    - python >=${{ python_min }}
+    - python
+    - numpy >=1.23.5
 
 tests:
   - python:
       imports:
         - numpy_financial
-        - numpy_financial.tests
       pip_check: true
-      python_version:
-        - ${{ python_min }}
-        - '*'
   - requirements:
       run:
         - pytest
+        - hypothesis
     script:
       - pytest -vv --pyargs numpy_financial
 

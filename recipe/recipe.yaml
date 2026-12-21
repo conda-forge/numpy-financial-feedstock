@@ -1,0 +1,72 @@
+schema_version: 1
+
+context:
+  version: "1.1.0"
+
+package:
+  name: numpy-financial
+  version: ${{ version }}
+
+source:
+  url: https://files.pythonhosted.org/packages/source/n/numpy-financial/numpy_financial-${{ version }}.tar.gz
+  sha256: 45d45578473ff1bc5cebd586c42f7d0821ac5d7d7cd87f7289a58d0a6c9ad71c
+
+build:
+  number: 0
+  skip: match(python, "<3.13")
+  script:
+    - if: unix
+      then: ${{ PYTHON }} -m pip install . -vv -Cbuilddir=builddir -Csetup-args=${MESON_ARGS// / -Csetup-args=}
+      else: ${{ PYTHON }} -m pip install . -vv -Cbuilddir=builddir
+
+requirements:
+  build:
+    - if: build_platform != target_platform
+      then:
+        - python
+        - cross-python_${{ target_platform }}
+        - cython >=3.0.9
+        - numpy
+    - ${{ compiler('c') }}
+    - ${{ stdlib('c') }}
+  host:
+    - python
+    - pip
+    - meson-python >=0.15.0
+    - meson >=1.4.0
+    - cython >=3.0.9
+    - numpy
+  run:
+    - python
+    - numpy >=1.23.5
+
+tests:
+  - python:
+      imports:
+        - numpy_financial
+      pip_check: true
+  - requirements:
+      run:
+        - pytest
+        - hypothesis
+    script:
+      - pytest -vv --pyargs numpy_financial
+
+about:
+  homepage: https://numpy.org/numpy-financial/
+  summary: Simple financial functions
+  license: BSD-3-Clause
+  license_file: LICENSE.txt
+  description: |
+    The `numpy-financial` package contains a collection of elementary financial functions.
+
+    The [financial functions in NumPy](https://numpy.org/doc/1.17/reference/routines.financial.html)
+    are deprecated and eventually will be removed from NumPy; see
+    [NEP-32](https://numpy.org/neps/nep-0032-remove-financial-functions.html) for more information.
+    This package is the replacement for the original NumPy financial functions.
+  repository: https://github.com/numpy/numpy-financial
+  documentation: https://numpy.org/numpy-financial/
+
+extra:
+  recipe-maintainers:
+    - BastianZim
